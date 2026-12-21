@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>OG Buda & Mayot — Club & Street 3D</title>
+
+<!-- Настройки полноэкранного режима и PWA для мобильных браузеров -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OG Buda 3D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0b12">
+
+<!-- Встроенная SVG-иконка для рабочего стола телефона -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23180b2e'/%3E%3Ccircle cx='256' cy='256' r='180' fill='%236366f1' opacity='0.25'/%3E%3Ctext x='256' y='285' font-family='Arial,sans-serif' font-weight='900' font-size='130' fill='%23facc15' text-anchor='middle'%3EOG%3C/text%3E%3Ctext x='256' y='365' font-family='Arial,sans-serif' font-weight='bold' font-size='54' fill='%23ec4899' text-anchor='middle'%3ECLUB 3D%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23180b2e'/%3E%3Ctext x='256' y='285' font-family='Arial,sans-serif' font-weight='900' font-size='140' fill='%23facc15' text-anchor='middle'%3EOG%3C/text%3E%3Ctext x='256' y='370' font-family='Arial,sans-serif' font-weight='bold' font-size='56' fill='%23ec4899' text-anchor='middle'%3ECLUB 3D%3C/text%3E%3C/svg%3E">
+
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #0b0b12;
+    color: #fff;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #game-container {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1280px;
+    max-height: 800px;
+    background: #141422;
+    overflow: hidden;
+  }
+  @media (min-width: 900px) {
+    #game-container {
+      border: 2px solid #2e2e4a;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+    }
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* Верхний HUD */
+  #hud-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(15, 15, 28, 0.85);
+    backdrop-filter: blur(6px);
+    border: 2px solid #3a3a5e;
+    border-radius: 20px;
+    padding: 7px 14px;
+    font-weight: bold;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .money { color: #4ade80; }
+  .location-badge { color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px; }
+  
+  .top-controls {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  button.ui-btn {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    border: none;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 18px;
+    font-weight: bold;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4);
+    transition: transform 0.1s;
+  }
+  button.ui-btn:active { transform: scale(0.95); }
+  button.sound-btn {
+    background: rgba(25, 25, 45, 0.9);
+    border: 2px solid #4f46e5;
+    padding: 7px 12px;
+  }
+
+  /* Выпадающее меню (Потребности, Миссии, Авто, Магазин) */
+  #menu-drawer {
+    position: absolute;
+    top: 58px;
+    right: 12px;
+    width: 300px;
+    max-width: calc(100% - 24px);
+    max-height: calc(100% - 135px);
+    background: rgba(16, 16, 30, 0.96);
+    backdrop-filter: blur(10px);
+    border: 2px solid #4f46e5;
+    border-radius: 16px;
+    padding: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    z-index: 20;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.8);
+  }
+  #menu-drawer.open { display: flex; }
+  .drawer-section h3 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: #a5b4fc;
+    text-transform: uppercase;
+    border-bottom: 1px solid #2e2e4a;
+    padding-bottom: 4px;
+  }
+  .stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 7px;
+    font-size: 12px;
+  }
+  .stat-bar-bg {
+    width: 100%;
+    height: 7px;
+    background: #27273f;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .stat-bar-fill {
+    height: 100%;
+    transition: width 0.3s;
+  }
+  .mission-item {
+    background: #1e1e36;
+    padding: 9px;
+    border-radius: 10px;
+    border-left: 4px solid #6366f1;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .mission-item.done { border-left-color: #4ade80; opacity: 0.8; }
+
+  /* Нижний HUD */
+  #hud-bottom {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .emotions-bar {
+    display: flex;
+    gap: 6px;
+    background: rgba(15, 15, 28, 0.85);
+    padding: 5px 8px;
+    border-radius: 20px;
+    border: 1px solid #3a3a5e;
+    pointer-events: auto;
+  }
+  .emo-btn {
+    background: #252540;
+    border: 1px solid #44446a;
+    color: white;
+    font-size: 17px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .emo-btn.active { border-color: #a855f7; background: #3b2d63; }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .big-action-btn {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    border: 2px solid #fff;
+    color: white;
+    padding: 11px 18px;
+    border-radius: 25px;
+    font-weight: 800;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(236, 72, 153, 0.5);
+  }
+  .jump-btn {
+    background: rgba(30, 30, 55, 0.92);
+    border: 2px solid #6366f1;
+    color: white;
+    padding: 11px 16px;
+    border-radius: 25px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* Модальное окно диалогов и кат-сцен */
+  #modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 8, 16, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 30;
+    padding: 18px;
+  }
+  #modal-box {
+    background: #18182c;
+    border: 2px solid #6366f1;
+    border-radius: 18px;
+    max-width: 460px;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.85);
+  }
+  #modal-title {
+    margin: 0 0 10px 0;
+    color: #c084fc;
+    font-size: 19px;
+  }
+  #modal-text {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+    margin-bottom: 16px;
+  }
+  #modal-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .opt-btn {
+    background: #262645;
+    border: 1px solid #4f46e5;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .opt-btn:active { background: #3730a3; }
+
+  /* Шкала хайпа на сцене */
+  #hype-container {
+    position: absolute;
+    top: 58px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15, 15, 28, 0.9);
+    border: 2px solid #ec4899;
+    padding: 6px 14px;
+    border-radius: 20px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 12;
+  }
+  #hype-bar-wrap {
+    width: 130px;
+    height: 9px;
+    background: #2d1b36;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  #hype-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ec4899, #facc15);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Верхний HUD -->
+  <div id="hud-top">
+    <div class="hud-pill">
+      <span class="location-badge" id="loc-name">Ночной клуб 3D</span>
+      <span>•</span>
+      <span class="money">$<span id="money-val">150</span></span>
+      <span>•</span>
+      <span>🍹 <span id="cocktails-val">0</span></span>
+    </div>
+    <div class="top-controls">
+      <button class="ui-btn sound-btn" id="toggle-sound-btn" title="Звук и бит">🔊 Бит</button>
+      <button class="ui-btn" id="toggle-menu-btn">☰ Меню</button>
+    </div>
+  </div>
+
+  <!-- Шкала хайпа (на сцене) -->
+  <div id="hype-container">
+    <span style="font-size:12px; font-weight:bold; color:#f472b6;">🔥 ХАЙП</span>
+    <div id="hype-bar-wrap"><div id="hype-fill"></div></div>
+  </div>
+
+  <!-- Выпадающее меню -->
+  <div id="menu-drawer">
+    <div class="drawer-section">
+      <h3>Состояние (Свободный режим)</h3>
+      <div class="stat-row">
+        <div style="display:flex; justify-content:space-between;"><span>⚡ Энергия</span><span id="stat-energy-txt">100%</span></div>
+        <div class="stat-bar-bg"><div id="stat-energy" class="stat-bar-fill" style="width:100%; background:#38bdf8;"></div></div>
+      </div>
+      <div class="stat-row">
+        <div style="display:flex; justify-content:space-between;"><span>🍔 Сытость</span><span id="stat-hunger-txt">85%</span></div>
+        <div class="stat-bar-bg"><div id="stat-hunger" class="stat-bar-fill" style="width:85%; background:#fb923c;"></div></div>
+      </div>
+      <div class="stat-row">
